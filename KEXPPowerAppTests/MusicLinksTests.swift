@@ -45,9 +45,14 @@ struct MusicLinksCommentTests {
      Write to someone@example.com or see javascript:alert(1).
     """
 
+    /// The links the app makes tappable in a comment, in order.
+    private func links(_ text: String) -> [URL] {
+        MusicLinks.linkedComment(text).runs.compactMap(\.link)
+    }
+
     @Test("Web links in a comment are found in order, without trailing punctuation")
     func findsWebLinks() {
-        #expect(MusicLinks.links(in: comment).map(\.absoluteString) == [
+        #expect(links(comment).map(\.absoluteString) == [
             "https://www.stereogum.com/2253489/making-flippy-floppy/music/",
             "https://example.com/tour",
         ])
@@ -55,24 +60,26 @@ struct MusicLinksCommentTests {
 
     @Test("Both web schemes are recognised; other schemes are not", arguments: [("http", true), ("https", true), ("ftp", false)])
     func schemes(scheme: String, found: Bool) {
-        #expect(MusicLinks.links(in: "Listen at \(scheme)://example.com/a now").isEmpty == !found)
+        #expect(links("Listen at \(scheme)://example.com/a now").isEmpty == !found)
     }
 
     @Test("Email addresses and script URLs are not treated as links")
     func ignoresOtherSchemes() {
-        let found = MusicLinks.links(in: comment)
+        let found = links(comment)
         #expect(found.allSatisfy { $0.scheme == "https" || $0.scheme == "http" })
     }
 
-    @Test("A repeated link appears once")
-    func deduplicates() {
-        #expect(MusicLinks.links(in: "https://kexp.org and again https://kexp.org").count == 1)
+    @Test("A repeated link is tappable in each place it appears")
+    func repeatedLink() {
+        #expect(links("https://kexp.org and again https://kexp.org").map(\.absoluteString) == [
+            "https://kexp.org", "https://kexp.org",
+        ])
     }
 
     @Test("Text without links yields none")
     func noLinks() {
-        #expect(MusicLinks.links(in: "").isEmpty)
-        #expect(MusicLinks.links(in: "Just words.").isEmpty)
+        #expect(links("").isEmpty)
+        #expect(links("Just words.").isEmpty)
     }
 
     @Test("The linked comment keeps its text and makes the web links tappable")

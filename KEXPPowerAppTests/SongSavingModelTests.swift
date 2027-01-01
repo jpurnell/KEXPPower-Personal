@@ -1,5 +1,6 @@
 import KEXPPower
 import StationKit
+import StationKitAdapterKEXP
 import Testing
 @testable import KEXPPowerExampleSwiftUI
 
@@ -59,7 +60,8 @@ struct SongSavingModelTests {
     }
 
     @Test("A text match waits for confirmation, and confirming saves it")
-    func confirmation() async {
+    func confirmation() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let calls = Calls()
         let model = makeModel(outcome: .needsConfirmation(wanted), calls: calls)
         await model.save(play)
@@ -70,17 +72,18 @@ struct SongSavingModelTests {
             confirm: { song, extra in await calls.recordConfirm(song, extra); return .finished(song, added: [kexp], failed: []) },
             loadPlaylists: { [] })
         await confirming.save(play)   // notFound
-        await confirming.confirm(wanted, for: play)
+        await confirming.confirm(wanted, for: track)
         #expect(confirming.state(for: play) == .saved(playlists: ["KEXP"], failedPlaylists: []))
         #expect(await calls.confirmed.map(\.song) == ["cat-1"])
     }
 
     @Test("Declining a suggestion returns the play to idle and saves nothing")
-    func declined() async {
+    func declined() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let calls = Calls()
         let model = makeModel(outcome: .needsConfirmation(wanted), calls: calls)
         await model.save(play)
-        model.dismissConfirmation(for: play)
+        model.dismissConfirmation(for: track)
         #expect(model.state(for: play) == .idle)
         #expect(await calls.confirmed.isEmpty)
     }
@@ -181,29 +184,32 @@ struct SongSavingModelNewPlaylistTests {
     }
 
     @Test("A new playlist is created with the trimmed name, and the song goes to it as the extra playlist")
-    func createsThenSaves() async {
+    func createsThenSaves() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let calls = Calls()
         let model = model(calls: calls)
-        await model.save(play, toNewPlaylistNamed: "  Road Trip ")
+        await model.save(track, toNewPlaylistNamed: "  Road Trip ")
         #expect(await calls.created == ["Road Trip"])
         #expect(await calls.saved.map(\.extra) == ["p-new"])
     }
 
     @Test("A blank name creates nothing and saves nothing")
-    func blankName() async {
+    func blankName() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let calls = Calls()
         let model = model(calls: calls)
-        await model.save(play, toNewPlaylistNamed: "   ")
+        await model.save(track, toNewPlaylistNamed: "   ")
         #expect(await calls.created.isEmpty)
         #expect(await calls.saved.isEmpty)
         #expect(model.state(for: play) == .idle)
     }
 
     @Test("If the playlist cannot be created the song is not saved and the play shows unavailable")
-    func createFails() async {
+    func createFails() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let calls = Calls()
         let model = model(calls: calls, failCreate: true)
-        await model.save(play, toNewPlaylistNamed: "Road Trip")
+        await model.save(track, toNewPlaylistNamed: "Road Trip")
         #expect(await calls.saved.isEmpty)
         #expect(model.state(for: play) == .unavailable)
     }

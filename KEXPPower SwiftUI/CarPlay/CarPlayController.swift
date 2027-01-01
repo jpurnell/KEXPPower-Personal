@@ -209,6 +209,7 @@ final class CarPlayController {
         }
         button.isSelected = CarPlayContent.saveButtonSelected(for: state)
         button.isEnabled = CarPlayContent.saveButtonEnabled(for: state) && SongSavingModel.canSave(model.play)
+        button.accessibilityLabel = CarPlayContent.saveButtonLabel(for: state)
         return button
     }
 

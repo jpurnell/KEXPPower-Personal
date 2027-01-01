@@ -174,18 +174,12 @@ final class SongSavingModel {
         if outcome != .notAuthorized { await refreshPlaylistChoices() }
     }
 
-    /// Puts a suggested match in the review queue, to be checked later.
+    /// Puts a suggested match for a track in the review queue, to be checked later.
     ///
     /// Without a queue the suggestion stays as a question, so it is never lost.
     /// - Parameters:
     ///   - song: Apple Music's suggestion.
-    ///   - play: The KEXP play it was matched to.
-    func holdForReview(_ song: CatalogSong, for play: Play) async {
-        guard let track = KEXPMapping.track(from: play) else { return }
-        await holdForReview(song, for: track)
-    }
-
-    /// Puts a suggested match for a track in the review queue, to be checked later.
+    ///   - track: The KEXP track it was matched to.
     func holdForReview(_ song: CatalogSong, for track: Track) async {
         guard let id = Self.playID(of: track), let queue = reviewQueue else { return }
         let held = ReviewQueue.Held(
@@ -214,16 +208,10 @@ final class SongSavingModel {
         pendingExtras[entry.id] = nil
     }
 
-    /// Makes a playlist with a name and saves a play to it as well as to the default one.
-    /// - Parameters:
-    ///   - play: The play to save.
-    ///   - name: The new playlist's name; blank names are ignored.
-    func save(_ play: Play, toNewPlaylistNamed name: String) async {
-        guard let track = KEXPMapping.track(from: play) else { return }
-        await save(track, toNewPlaylistNamed: name)
-    }
-
     /// Makes a playlist with a name and saves a track to it as well as to the default one.
+    /// - Parameters:
+    ///   - track: The track to save.
+    ///   - name: The new playlist's name; blank names are ignored.
     func save(_ track: Track, toNewPlaylistNamed name: String) async {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let id = Self.playID(of: track) else { return }
@@ -233,12 +221,6 @@ final class SongSavingModel {
         } catch {
             states[id] = .unavailable
         }
-    }
-
-    /// Saves the song the listener confirmed after a text match.
-    func confirm(_ song: CatalogSong, for play: Play, alsoTo extra: PlaylistSummary? = nil) async {
-        guard let id = play.id else { return }
-        await confirm(song, playID: id, alsoTo: extra)
     }
 
     /// Saves the song the listener confirmed for a track after a text match.
@@ -252,12 +234,6 @@ final class SongSavingModel {
         states[id] = .saving
         let outcome = await confirmSong(song, second)
         apply(outcome, to: id, extra: second)
-    }
-
-    /// The listener said the suggested song is not the right one.
-    func dismissConfirmation(for play: Play) {
-        guard let id = play.id else { return }
-        dismissConfirmation(playID: id)
     }
 
     /// The listener said the suggested song for a track is not the right one.

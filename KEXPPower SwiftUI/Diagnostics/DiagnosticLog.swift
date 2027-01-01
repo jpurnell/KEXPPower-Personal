@@ -63,14 +63,4 @@ struct DiagnosticLog: Sendable {
             return DiagnosticReport.LogEntry(timestamp: event.time, category: event.kind, level: "info", message: message)
         }
     }
-
-    /// Everything recorded so far, oldest first, one line per event; empty when nothing has been recorded.
-    func contents() -> String {
-        guard let events = try? EventJournal.read(directory: directory, filePrefix: "spinner") else { return "" }
-        return events.map { event in
-            let message: String
-            if case .string(let text)? = event.fields["message"] { message = text } else { message = "" }
-            return "\(event.time.formatted(.iso8601)) [\(event.kind)] \(message)\n"
-        }.joined()
-    }
 }

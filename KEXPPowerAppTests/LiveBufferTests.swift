@@ -76,12 +76,6 @@ struct LiveBufferTests {
         }
     }
 
-    @Test("The size held is the sum of what would be served")
-    func byteCount() {
-        let buffer = filled(window: 600, count: 3)
-        #expect(buffer.byteCount == (ID3Timestamp.tag(presentationTime: 0).count + 1) * 3)
-    }
-
     // MARK: Playlist
 
     private func lines(_ playlist: String) -> [String] {

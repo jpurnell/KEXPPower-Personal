@@ -3,7 +3,6 @@
 //  KEXPPowerExampleSwiftUI
 //
 
-import KEXPPower
 
 /// The live-stream quality a listener can choose.
 enum StreamQuality: String, CaseIterable, Identifiable, Sendable {
@@ -20,14 +19,6 @@ enum StreamQuality: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .standard: "Standard (160 kbps)"
         case .dataSaver: "Data saver (64 kbps)"
-        }
-    }
-
-    /// The library bitrate this quality selects.
-    var bitrate: KEXPPower.StreamingBitRate {
-        switch self {
-        case .standard: .oneSixty
-        case .dataSaver: .sixtyFour
         }
     }
 

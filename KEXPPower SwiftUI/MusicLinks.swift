@@ -53,15 +53,6 @@ enum MusicLinks {
         return components.url
     }
 
-    /// The web links (http and https) in a piece of text, in order and without repeats.
-    /// - Parameter text: A DJ's comment.
-    static func links(in text: String) -> [URL] {
-        var seen = Set<URL>()
-        return webMatches(in: text).compactMap { match in
-            seen.insert(match.url).inserted ? match.url : nil
-        }
-    }
-
     /// The comment with its web links made tappable.
     /// - Parameter text: A DJ's comment.
     static func linkedComment(_ text: String) -> AttributedString {

@@ -2,6 +2,19 @@
 
 ## Unreleased
 
+### Fixed
+- **CarPlay speaks the add button's state.** `CarPlayContent.saveButtonLabel(for:)` ("Review on your phone" for a match that
+  waits, otherwise the state's own label) was written and tested but never set on the button; `makeSaveButton()` now sets it
+  as the button's accessibility label, beside the symbol, selection and enabled state it already used.
+
+### Removed
+- **Code only the tests called**, found by the gate's `unreachable` checker once every platform was built into the index: the
+  `Play` overloads of `holdForReview`, `save(_:toNewPlaylistNamed:)`, `confirm` and `dismissConfirmation` (the app calls the
+  `Track` ones; the tests now do too), `StreamQuality.bitrate` (quality reaches the player through the stream list's ids, not
+  the library bitrate), `LiveBuffer.byteCount`, `DiagnosticLog.contents()` (the log's tests read it through `reportEntries()`,
+  as the shared report does) and `MusicLinks.links(in:)` (its tests now go through `linkedComment`, which is what the app
+  shows; the de-duplication only `links(in:)` had is gone with it). The suite is 659.
+
 ### Changed
 - **Live is played through the recording only where the phone is the source of the sound (ExternalSurfaces).** `PlaybackSource` sorts the route into phone (speaker, headphones, Bluetooth, CarPlay), receiver (AirPlay or external playback) or unknown, and `LivePlan` chooses the recording or the stream from it: **a receiver, or a route the app does not know, plays the stream**, which works from anywhere. The recording's controls (`PlaybackCapabilities`) are decided with the plan, before the item is swapped, so they no longer change mid-start. If the sound moves from the phone to a receiver while the recording plays, the stream takes over at the live edge, once; a move back to the phone is not switched back on its own. Every live start journals its phases (item ready, player playing, audio moving) so the direct start can be measured and tuned. Replaces the AirPlay-only route check. 15 new tests.
 

@@ -1,6 +1,7 @@
 import Foundation
 import KEXPPower
 import StationKit
+import StationKitAdapterKEXP
 import Testing
 @testable import KEXPPowerExampleSwiftUI
 
@@ -69,10 +70,11 @@ struct SongSavingReviewTests {
     }
 
     @Test("Review later on the phone's prompt holds the suggestion")
-    func reviewLater() async {
+    func reviewLater() async throws {
+        let track = try #require(KEXPMapping.track(from: play))
         let (model, queue) = makeModel(save: .needsConfirmation(guess))
         await model.save(play)
-        await model.holdForReview(guess, for: play)
+        await model.holdForReview(guess, for: track)
         #expect(model.state(for: play) == .heldForReview)
         #expect(queue.entries.map(\.id) == [42])
     }

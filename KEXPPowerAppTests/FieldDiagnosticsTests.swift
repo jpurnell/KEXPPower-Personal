@@ -219,7 +219,7 @@ struct FieldDiagnosticsTests {
         let log = scratchLog()
         let diagnostics = try makeLogged(channel: .appStore, consent: freshConsent(), transport: RecordingTransport(), log: log)
         _ = await diagnostics.send(.rewindUnavailable(.serverFailed))
-        #expect(log.contents().contains("[Field] rewindUnavailable not sent: disabled"))
+        #expect(log.reportText().contains("[Field] rewindUnavailable not sent: disabled"))
     }
 
     @Test("Each upload's result is logged: delivered, to be retried, or refused for good")
@@ -232,7 +232,7 @@ struct FieldDiagnosticsTests {
         _ = await diagnostics.send(.launch(previousRun: .quit))
         await transport.set(.rejectedPermanently)
         _ = await diagnostics.send(.rewindUnavailable(.noAudioInTime))
-        let text = log.contents()
+        let text = log.reportText()
         #expect(text.contains("[Field] launch queued"))
         #expect(text.contains("[Field] upload delivered"))
         #expect(text.contains("[Field] upload rejectedPermanently"))
@@ -245,7 +245,7 @@ struct FieldDiagnosticsTests {
         let log = scratchLog()
         let diagnostics = try makeLogged(channel: .appStore, consent: consent, transport: RecordingTransport(), log: log)
         _ = await diagnostics.send(.rewindUnavailable(.gaveUpWatching))
-        #expect(!log.contents().contains("gaveUpWatching"))
+        #expect(!log.reportText().contains("gaveUpWatching"))
     }
 
     @Test("The identity is the bundle's version and build, with tokens for the platform and the device class")

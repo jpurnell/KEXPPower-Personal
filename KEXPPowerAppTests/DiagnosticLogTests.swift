@@ -2,6 +2,14 @@ import Foundation
 import Testing
 @testable import KEXPPowerExampleSwiftUI
 
+extension DiagnosticLog {
+    /// The log as the shared report reads it: one `[category] message` line per entry, oldest first; empty when
+    /// nothing has been recorded.
+    func reportText() -> String {
+        reportEntries().map { "[\($0.category)] \($0.message)" }.joined(separator: "\n")
+    }
+}
+
 /// The app's diagnostic log, now kept in DiagnosticsKit's `EventJournal` with each line written before `record` returns.
 @Suite("DiagnosticLog")
 struct DiagnosticLogTests {
@@ -20,7 +28,7 @@ struct DiagnosticLogTests {
         log.record("CarPlay", "connected")
         // A different log object over the same folder stands in for the next launch: nothing was flushed or closed.
         let afterCrash = makeLog(directory: directory)
-        #expect(afterCrash.contents().contains("[CarPlay] connected"))
+        #expect(afterCrash.reportText().contains("[CarPlay] connected"))
     }
 
     @Test("Lines keep their order and each carries a timestamp")
@@ -28,16 +36,17 @@ struct DiagnosticLogTests {
         let log = makeLog()
         log.record("CarPlay", "first")
         log.record("CarPlay", "second")
-        let lines = log.contents().split(whereSeparator: \.isNewline)
+        let lines = log.reportText().split(whereSeparator: \.isNewline)
         #expect(lines.count == 2)
         #expect(lines[0].hasSuffix("[CarPlay] first"))
         #expect(lines[1].hasSuffix("[CarPlay] second"))
-        #expect(lines[0].first?.isNumber == true)
+        let times = log.reportEntries().map(\.timestamp)
+        #expect(times == times.sorted())
     }
 
     @Test("An empty log reads as empty, not as an error")
     func empty() {
-        #expect(makeLog().contents() == "")
+        #expect(makeLog().reportText() == "")
     }
 
     @Test("A later launch adds to what an earlier one wrote")
@@ -45,7 +54,7 @@ struct DiagnosticLogTests {
         let directory = makeDirectory()
         makeLog(directory: directory).record("T", "launch one")
         makeLog(directory: directory).record("T", "launch two")
-        let lines = makeLog(directory: directory).contents().split(whereSeparator: \.isNewline)
+        let lines = makeLog(directory: directory).reportText().split(whereSeparator: \.isNewline)
         #expect(lines.count == 2)
         #expect(lines[0].hasSuffix("[T] launch one"))
         #expect(lines[1].hasSuffix("[T] launch two"))
@@ -58,7 +67,7 @@ struct DiagnosticLogTests {
         for index in 0..<40 { log.record("T", "line number \(index)") }
         let files = try FileManager.default.contentsOfDirectory(atPath: directory.path).filter { $0.hasSuffix(".jsonl") }
         #expect(files.count > 1)
-        let lines = log.contents().split(whereSeparator: \.isNewline)
+        let lines = log.reportText().split(whereSeparator: \.isNewline)
         #expect(lines.count == 40)
         #expect(lines.first?.hasSuffix("line number 0") == true)
         #expect(lines.last?.hasSuffix("line number 39") == true)
@@ -70,7 +79,7 @@ struct DiagnosticLogTests {
         try Data("x".utf8).write(to: file)
         let log = DiagnosticLog(directory: file, maxFileBytes: 1_000)
         log.record("T", "dropped")
-        #expect(log.contents() == "")
+        #expect(log.reportText() == "")
     }
 
     @Test("The app's log lives in a folder of its own, not the old Diagnostics folder with its looser permissions")

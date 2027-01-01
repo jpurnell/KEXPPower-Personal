@@ -70,9 +70,6 @@ struct LiveBuffer {
     /// How much audio is held, in seconds.
     var totalDuration: TimeInterval { entries.reduce(0) { $0 + $1.duration } }
 
-    /// How many bytes would be served for everything held.
-    var byteCount: Int { entries.reduce(0) { $0 + $1.data.count } }
-
     /// Adds the newest segment and drops the oldest beyond the window.
     /// - Parameters:
     ///   - segment: What the segmenter cut.
